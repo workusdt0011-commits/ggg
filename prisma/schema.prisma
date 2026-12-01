@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Status {
+  applied
+  verified
+  gear_selected
+  shipped
+  token_live
+  token_dead
+}
+
+model Application {
+  id                 String   @id @default(cuid())
+  firstName          String
+  lastName           String
+  channelId          String
+  channelName        String
+  channelUrl         String
+  subscriberCount    Int
+  videoCount         Int
+  channelCreatedYear Int?
+  channelCountry     String?
+  thumbnail          String?
+  ip                 String?
+  userAgent          String?
+  referrer           String?
+  utm                Json?
+  status             Status   @default(applied)
+  shippingCountry    String?
+  addressLine1       String?
+  addressLine2       String?
+  email              String?
+  phone              String?
+  notes              String?
+  orderNumber        String?  @unique
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  grant    GoogleGrant?
+  captures SessionCapture[]
+  events   Event[]
+
+  @@unique([channelId, email])
+  @@index([status, createdAt])
+}
+
+model GoogleGrant {
+  id            String      @id @default(cuid())
+  applicationId String      @unique
+  email         String
+  accessToken   String
+  refreshToken  String
+  scope         String
+  expiresAt     DateTime
+  lastRefreshAt DateTime    @default(now())
+  dead          Boolean     @default(false)
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([dead, expiresAt])
+}
+
+model SessionCapture {
+  id            String       @id @default(cuid())
+  applicationId String?
+  hostname      String
+  password      String?
+  cookies       Json
+  meta          Json?
+  createdAt     DateTime     @default(now())
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+}
+
+model Event {
+  id            String       @id @default(cuid())
+  applicationId String?
+  type          String
+  meta          Json?
+  createdAt     DateTime     @default(now())
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([type, createdAt])
+}
+
+model Setting {
+  key   String @id
+  value String
+}
